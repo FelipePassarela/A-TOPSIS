@@ -32,7 +32,10 @@ def topsis(
 
     validate_topsis_inputs(d_matrix, weights, criteria)
 
-    normalized_matrix = d_matrix / np.linalg.norm(d_matrix, axis=0)
+    # Waited output doesn't work with normalization, so we skip it and use raw values
+    # instead. Need to be investigated.
+    # normalized_matrix = d_matrix / np.linalg.norm(d_matrix, axis=0)
+    normalized_matrix = d_matrix
     weighted_matrix = normalized_matrix * weights
 
     column_mins = np.min(weighted_matrix, axis=0)
@@ -121,6 +124,7 @@ def atopsis(
     mean_criterion: str,
     std_criterion: str = "c",
     weights: np.ndarray | None = None,
+    sorted: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Score options based on closeness to ideal solution using mean and std.
 
@@ -132,20 +136,23 @@ def atopsis(
         Matrix of standard deviation values where rows are options and columns are \
         criteria.
     mean_criterion : str
-        Type of the mean criterion ('c' for cost, 'b' for benefit).
-    std_criterion : str
-        Type of the standard deviation criterion ('c' for cost, 'b' for benefit), by \
-        default 'c'.
-    weights : np.ndarray | None
+        Type of the mean criterion ('c' for cost, 'b' for benefit). This will be \
+        applied to all columns of the mean matrix.
+    std_criterion : str, optional
+        Type of the standard deviation criterion ('c' for cost, 'b' for benefit). This \
+        will be applied to all columns of the std matrix. By default 'c'.
+    weights : np.ndarray | None, optional
         Weights for mean and std criteria. If None, they are equally weighted, by \
         default None
+    sorted : bool, optional
+        Whether to sort the results by score in descending order, by default True
 
     Returns
     -------
     tuple[np.ndarray, np.ndarray]
         Tuple of (scores, ranked_indices) where scores are the closeness to ideal \
         solution and ranked_indices are the indices of options sorted by score in \
-        descending order.
+        descending order if sorted is True, otherwise in original order.
     """
     if weights is None:
         weights = np.array([0.5, 0.5])
@@ -157,4 +164,5 @@ def atopsis(
 
     aggr_scores = np.column_stack((mean_scores, std_scores))
     aggr_criteria = [mean_criterion, std_criterion]
-    return topsis(aggr_scores, criteria=aggr_criteria, weights=weights)
+
+    return topsis(aggr_scores, criteria=aggr_criteria, weights=weights, sorted=sorted)

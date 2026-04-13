@@ -1,22 +1,14 @@
-import numpy as np
-
-import topsis
+import atopsis_service
+import config
 
 
 def main():
-    decision_matrix = np.array(
-        [
-            [15, 6, 25000, 7],
-            [12, 7, 35000, 7],
-            [10, 9, 55000, 8],
-        ]
+    atopsis_service.atopsis_from_csv(
+        mean_path=config.MEAN_PATH,
+        std_path=config.STD_PATH,
+        params_path=config.PARAMS_PATH,
+        output_path=config.OUTPUT_PATH,
     )
-    weights = np.array([0.3, 0.05, 0.6, 0.05])
-    criteria = ["c", "b", "c", "b"]
-    scores, ranked_indices = topsis.topsis(decision_matrix, criteria, weights=weights)
-
-    print("Topsis Scores:", scores)
-    print("Ranked Indices:", ranked_indices)
 
 
 if __name__ == "__main__":
