@@ -113,3 +113,48 @@ def validate_topsis_inputs(
         )
     if not are_criteria_valid:
         raise ValueError("Criteria must be 'c' for cost or 'b' for benefit.")
+
+
+def atopsis(
+    mean_matrix: np.ndarray,
+    std_matrix: np.ndarray,
+    mean_criterion: str,
+    std_criterion: str = "c",
+    weights: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Score options based on closeness to ideal solution using mean and std.
+
+    Parameters
+    ----------
+    mean_matrix : np.ndarray
+        Matrix of mean values where rows are options and columns are criteria.
+    std_matrix : np.ndarray
+        Matrix of standard deviation values where rows are options and columns are \
+        criteria.
+    mean_criterion : str
+        Type of the mean criterion ('c' for cost, 'b' for benefit).
+    std_criterion : str
+        Type of the standard deviation criterion ('c' for cost, 'b' for benefit), by \
+        default 'c'.
+    weights : np.ndarray | None
+        Weights for mean and std criteria. If None, they are equally weighted, by \
+        default None
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray]
+        Tuple of (scores, ranked_indices) where scores are the closeness to ideal \
+        solution and ranked_indices are the indices of options sorted by score in \
+        descending order.
+    """
+    if weights is None:
+        weights = np.array([0.5, 0.5])
+
+    mean_criteria = [mean_criterion] * mean_matrix.shape[1]
+    std_criteria = [std_criterion] * std_matrix.shape[1]
+    mean_scores, _ = topsis(mean_matrix, criteria=mean_criteria, sorted=False)
+    std_scores, _ = topsis(std_matrix, criteria=std_criteria, sorted=False)
+
+    aggr_scores = np.column_stack((mean_scores, std_scores))
+    aggr_criteria = [mean_criterion, std_criterion]
+    return topsis(aggr_scores, criteria=aggr_criteria, weights=weights)
