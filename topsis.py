@@ -5,6 +5,7 @@ def topsis(
     d_matrix: np.ndarray,
     criteria: list[str],
     weights: np.ndarray | None = None,
+    sorted: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Score options based on closeness to ideal solution.
 
@@ -16,13 +17,15 @@ def topsis(
         List of criteria types ('c' for cost, 'b' for benefit)
     weights : np.ndarray | None, optional
         Weights for each criterion. Equally weighted if None, by default None
+    sorted : bool, optional
+        Whether to return scores sorted in descending order, by default True
 
     Returns
     -------
     tuple[np.ndarray, np.ndarray]
         Tuple of (scores, ranked_indices) where scores are the closeness to ideal \
         solution and ranked_indices are the indices of options sorted by score in \
-        descending order.
+        descending order if sorted is True, otherwise in original order.
     """
     if weights is None:
         weights = np.ones(d_matrix.shape[1]) / d_matrix.shape[1]
@@ -50,7 +53,9 @@ def topsis(
         out=np.zeros_like(bad_dist, dtype=float),
         where=denominator != 0,
     )
-    ranked_indices = np.argsort(closeness)[::-1]
+    ranked_indices = (
+        np.argsort(closeness)[::-1] if sorted else np.arange(len(closeness))
+    )
     closeness = closeness[ranked_indices]
 
     return closeness, ranked_indices
@@ -85,13 +90,13 @@ def validate_topsis_inputs(
     ValueError
         If any criterion type is not 'c' or 'b'.
     """
-    deicision_is_empty = d_matrix.size == 0
+    decision_is_empty = d_matrix.size == 0
     weight_is_vector = weights.shape == (d_matrix.shape[1],)
     weights_sum_to_one = np.isclose(weights.sum(), 1.0)
     is_criteria_len_valid = len(criteria) == d_matrix.shape[1]
     are_criteria_valid = all(c in ("c", "b") for c in criteria)
 
-    if deicision_is_empty:
+    if decision_is_empty:
         raise ValueError("Decision matrix cannot be empty.")
 
     if not weight_is_vector:
