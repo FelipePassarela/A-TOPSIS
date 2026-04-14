@@ -47,7 +47,8 @@ def atopsis_from_csv(
     )
 
     ranked_options = options_names[ranked_indices]
-    output_data = np.column_stack((ranked_options, scores))
+    scores_fmt = [f"{s:.2f}".rstrip("0").rstrip(".") for s in scores]
+    output_data = np.column_stack((ranked_options, scores_fmt))
     np.savetxt(
         output_path,
         output_data,
