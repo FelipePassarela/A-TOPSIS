@@ -6,6 +6,7 @@ def topsis(
     criteria: list[str],
     weights: np.ndarray | None = None,
     sorted: bool = True,
+    normalize: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Score options based on closeness to ideal solution.
 
@@ -19,6 +20,8 @@ def topsis(
         Weights for each criterion. Equally weighted if None, by default None
     sorted : bool, optional
         Whether to return scores sorted in descending order, by default True
+    normalize : bool, optional
+        Whether to normalize the decision matrix before processing, by default True
 
     Returns
     -------
@@ -32,10 +35,9 @@ def topsis(
 
     validate_topsis_inputs(d_matrix, weights, criteria)
 
-    # Waited output doesn't work with normalization, so we skip it and use raw values
-    # instead. Need to be investigated.
-    # normalized_matrix = d_matrix / np.linalg.norm(d_matrix, axis=0)
-    normalized_matrix = d_matrix
+    normalized_matrix = (
+        d_matrix / np.linalg.norm(d_matrix, axis=0) if normalize else d_matrix
+    )
     weighted_matrix = normalized_matrix * weights
 
     column_mins = np.min(weighted_matrix, axis=0)
@@ -159,10 +161,21 @@ def atopsis(
 
     mean_criteria = [mean_criterion] * mean_matrix.shape[1]
     std_criteria = [std_criterion] * std_matrix.shape[1]
-    mean_scores, _ = topsis(mean_matrix, criteria=mean_criteria, sorted=False)
-    std_scores, _ = topsis(std_matrix, criteria=std_criteria, sorted=False)
+    mean_scores, _ = topsis(
+        mean_matrix, criteria=mean_criteria, normalize=False, sorted=False
+    )
+    std_scores, _ = topsis(
+        std_matrix, criteria=std_criteria, normalize=False, sorted=False
+    )
 
-    aggr_scores = np.column_stack((mean_scores, std_scores))
-    aggr_criteria = [mean_criterion, std_criterion]
+    aggr_matrix = np.column_stack((mean_scores, std_scores))
+    # higher TOPSIS score is always better regardless of original criterion type
+    aggr_criteria = ["b", "b"]
 
-    return topsis(aggr_scores, criteria=aggr_criteria, weights=weights, sorted=sorted)
+    return topsis(
+        aggr_matrix,
+        criteria=aggr_criteria,
+        normalize=False,
+        weights=weights,
+        sorted=sorted,
+    )
